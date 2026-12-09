@@ -1,9 +1,15 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { orchestrateEventPlan } from './agents.js';
 
 dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const distDir = path.join(__dirname, '..', 'dist');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -53,6 +59,15 @@ app.post('/api/plan', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`EventPilot server running on http://localhost:${PORT}`);
+app.use(express.static(distDir));
+
+app.get('*', (req, res) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'API route not found.' });
+  }
+  res.sendFile(path.join(distDir, 'index.html'));
+});
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`EventPilot server running on http://0.0.0.0:${PORT}`);
 });
